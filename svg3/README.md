@@ -67,7 +67,7 @@ all camera presets affect the image key but leave the model key unchanged.
   stream unchanged without being cached; the Worker does not buffer their full
   bodies. If such images become common, add R2 overflow storage. POST bodies are
   limited to 1 MiB, matching the existing Next.js API default.
-- Four deterministically selected Durable Object lanes serialize renders and
+- Eight deterministically selected Durable Object lanes serialize renders and
   collapse duplicate work. Worker renders do not start a container. Each lane's
   fallback container uses `standard-3`, starts on demand, and sleeps after 10 minutes
   idle. Each lane allows eight active/waiting requests, returning retryable 503s
