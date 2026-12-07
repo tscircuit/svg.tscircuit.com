@@ -22,7 +22,7 @@ interface Env {
 
 // Use a bounded pool, not a new VM per image URL. Each VM renders one circuit at
 // a time so concurrent routing jobs cannot exhaust its memory.
-const POOL_SIZE = 4
+const POOL_SIZE = 8
 export class Renderer extends Container<Env> {
   defaultPort = 8080
   sleepAfter = "10m"
