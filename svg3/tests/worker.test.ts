@@ -16,7 +16,7 @@ mock.module("@cloudflare/containers", () => ({
 }))
 const { Renderer, default: worker } = await import("../src/worker")
 const url = "https://svg3.tscircuit.com/?code=abc&svg_type=pcb"
-function setup() {
+function setup(RendererClass = Renderer) {
   let writes = 0
   // Intentionally stale/missing reads test protection against KV propagation lag.
   const env = {
@@ -32,7 +32,7 @@ function setup() {
     },
     REFRESH_QUEUE: { async send() {} },
   }
-  const renderer = new Renderer({} as any, env as any)
+  const renderer = new RendererClass({} as any, env as any)
   stub = renderer
   return { env, renderer, writes: () => writes }
 }
@@ -127,6 +127,70 @@ test("failed container render releases the lane and does not write KV", async ()
   expect(h.writes()).toBe(0)
   backend = async () => image()
   expect((await h.renderer.fetch(new Request(url))).status).toBe(200)
+})
+
+test("a render deadline holds the lane until the container stops and queued expired work is skipped", async () => {
+  const stopping = Promise.withResolvers<void>()
+  const stopped = Promise.withResolvers<void>()
+  let resets = 0
+  class ShortDeadlineRenderer extends Renderer {
+    protected renderTimeoutMs = 40
+    override async destroy() {
+      resets++
+      stopping.resolve()
+      await stopped.promise
+    }
+  }
+  const h = setup(ShortDeadlineRenderer)
+  let renders = 0
+  backend = async () => {
+    renders++
+    if (renders === 1) return new Promise<Response>(() => {})
+    return image()
+  }
+  const slow = h.renderer.fetch(new Request(url))
+  const queued = h.renderer.fetch(new Request(url))
+  await stopping.promise
+  // Both budgets have elapsed before the container confirms shutdown.
+  await Bun.sleep(50)
+  const next = h.renderer.fetch(new Request(url))
+  expect(renders).toBe(1)
+  stopped.resolve()
+  for (const response of await Promise.all([slow, queued])) {
+    expect(response.status).toBe(504)
+    expect(response.headers.get("Cache-Control")).toBe("no-store")
+  }
+  expect((await next).status).toBe(200)
+  expect(resets).toBe(1)
+  expect(renders).toBe(2)
+  expect(h.writes()).toBe(1)
+})
+
+test("a late image Worker failure cannot start a container after the deadline", async () => {
+  let resets = 0
+  class ShortDeadlineRenderer extends Renderer {
+    protected renderTimeoutMs = 40
+    override async destroy() {
+      resets++
+    }
+  }
+  const h = setup(ShortDeadlineRenderer)
+  const late = Promise.withResolvers<Response>()
+  ;(h.env as any).IMAGE_RENDERER = { fetch: () => late.promise }
+  let fallbacks = 0
+  backend = async () => {
+    fallbacks++
+    return image()
+  }
+  const response = await h.renderer.fetch(
+    new Request("https://svg3.tscircuit.com/?svg_type=pcb&circuit_json=W10="),
+  )
+  expect(response.status).toBe(504)
+  late.resolve(new Response(null, { status: 422 }))
+  await Bun.sleep(0)
+  expect(fallbacks).toBe(0)
+  expect(resets).toBe(0)
+  expect(h.writes()).toBe(0)
 })
 
 test("queue retries failures and discards jobs from old versions", async () => {

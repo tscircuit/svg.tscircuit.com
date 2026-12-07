@@ -26,10 +26,58 @@ const POOL_SIZE = 8
 export class Renderer extends Container<Env> {
   defaultPort = 8080
   sleepAfter = "10m"
+  protected renderTimeoutMs = 120_000
   private tail: Promise<void> = Promise.resolve()
   private pending = 0
   private lastStored?: { key: string; bytes: ArrayBuffer; metadata: Metadata }
   private lastModel?: { key: string; bytes: ArrayBuffer; metadata: Metadata }
+
+  private async generate(
+    request: Request,
+    deadline: number,
+  ): Promise<Response> {
+    const remainingMs = deadline - Date.now()
+    const timeoutResponse = () =>
+      new Response("Render deadline exceeded", {
+        status: 504,
+        headers: { "Cache-Control": "no-store" },
+      })
+    if (remainingMs <= 0) return timeoutResponse()
+
+    // This timer runs in the Durable Object, outside the renderer's event loop.
+    const controller = new AbortController()
+    let usedContainer = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const expired = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), remainingMs)
+    })
+    try {
+      const rendering = renderWorkerFirst(
+        new Request(request, { signal: controller.signal }),
+        this.env.IMAGE_RENDERER,
+        (req) => {
+          // A canceled image Worker may still try to fall back.
+          controller.signal.throwIfAborted()
+          usedContainer = true
+          return super.fetch(req)
+        },
+      )
+      const response = await Promise.race([rendering, expired])
+      if (response) return response
+
+      controller.abort()
+      console.warn("Render deadline exceeded", {
+        backend: usedContainer ? "container" : "worker",
+        timeoutMs: this.renderTimeoutMs,
+      })
+      // Aborting HTTP alone leaves CPU-bound work running. Hold the lane
+      // until the VM is gone so a late reset cannot kill the next render.
+      if (usedContainer) await this.destroy()
+      return timeoutResponse()
+    } finally {
+      clearTimeout(timer)
+    }
+  }
 
   override async fetch(request: Request): Promise<Response> {
     if (this.pending >= 8)
@@ -37,6 +85,7 @@ export class Renderer extends Container<Env> {
         status: 503,
         headers: { "Retry-After": "10", "Cache-Control": "no-store" },
       })
+    const deadline = Date.now() + this.renderTimeoutMs
     this.pending++
     const previous = this.tail
     let release!: () => void
@@ -88,10 +137,9 @@ export class Renderer extends Container<Env> {
       // The SDK uses HTTP inside the VM. Preserve the public HTTPS origin for
       // generated URLs, overwriting any client-supplied forwarding header.
       headers.set("X-Svg-Origin", new URL(request.url).origin)
-      const response = await renderWorkerFirst(
+      const response = await this.generate(
         new Request(request, { headers }),
-        this.env.IMAGE_RENDERER,
-        (req) => super.fetch(req),
+        deadline,
       )
       const token = response.headers.get("X-Svg-Glb-Token")
       response.headers.delete("X-Svg-Glb-Token")

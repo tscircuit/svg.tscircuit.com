@@ -71,7 +71,11 @@ all camera presets affect the image key but leave the model key unchanged.
   collapse duplicate work. Worker renders do not start a container. Each lane's
   fallback container uses `standard-3`, starts on demand, and sleeps after 10 minutes
   idle. Each lane allows eight active/waiting requests, returning retryable 503s
-  beyond that. The full DDR example has completed on the deployed container.
+  beyond that. Each admitted request has a two-minute wall-clock budget for
+  queueing and image generation, shared by the image Worker and container fallback.
+  An expired render returns HTTP 504 (or the existing stale image, when available).
+  The Durable Object stops a timed-out container before starting the next render.
+  The full DDR example has completed on the deployed container.
 
 
 Bump `CACHE_VERSION` when a renderer change must invalidate existing images.
