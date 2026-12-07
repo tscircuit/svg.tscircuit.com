@@ -63,7 +63,7 @@ export function getAssemblyCamera(
     right,
     direction.map((v) => -v),
   )
-  const fov = 40
+  const fov = directionCamera.fov ?? 40
   const tanY = Math.tan((fov * Math.PI) / 360)
   const tanX = tanY * aspectRatio
   let distance = 1
