@@ -6,10 +6,15 @@ import { base64ToBytes } from "./base64"
 export function decodeCircuitJson(input: unknown): CircuitJson {
   let json = input
   if (typeof input === "string") {
-    const bytes = base64ToBytes(input)
-    const decoded =
-      bytes[0] === 0x1f && bytes[1] === 0x8b ? decompressSync(bytes) : bytes
-    json = JSON.parse(new TextDecoder().decode(decoded))
+    const trimmed = input.trim()
+    if (trimmed.startsWith("[")) {
+      json = JSON.parse(trimmed)
+    } else {
+      const bytes = base64ToBytes(trimmed)
+      const decoded =
+        bytes[0] === 0x1f && bytes[1] === 0x8b ? decompressSync(bytes) : bytes
+      json = JSON.parse(new TextDecoder().decode(decoded))
+    }
   }
   if (!Array.isArray(json))
     throw new Error("circuit_json must contain an array of records")

@@ -4,10 +4,13 @@ export function parsePositiveInt(value: unknown) {
     return intValue > 0 ? intValue : undefined
   }
 
-  if (typeof value === "string" && value.trim().length > 0) {
-    const parsed = Number.parseInt(value, 10)
-    if (Number.isFinite(parsed) && parsed > 0) {
-      return parsed
+  if (typeof value === "string") {
+    const trimmed = value.trim()
+    if (/^\d+$/.test(trimmed)) {
+      const parsed = Number.parseInt(trimmed, 10)
+      if (Number.isSafeInteger(parsed) && parsed > 0) {
+        return parsed
+      }
     }
   }
 

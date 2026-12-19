@@ -8,7 +8,8 @@ export const decodeUrlHashToFsMap = (
     const compressedData = base64ToBytes(hash)
     const decompressedData = gunzipSync(compressedData)
     const text = strFromU8(decompressedData)
-    return JSON.parse(text)
+    const parsed: unknown = JSON.parse(text)
+    return isFsMapRecord(parsed) ? parsed : null
   } catch {
     return null
   }

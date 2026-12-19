@@ -10,7 +10,13 @@ export function bytesToBase64(bytes: Uint8Array): string {
 }
 
 export function base64ToBytes(base64: string): Uint8Array {
-  const binary = atob(base64)
+  const normalized = base64
+    .trim()
+    .replace(/-/g, "+")
+    .replace(/_/g, "/")
+    .replace(/ /g, "+")
+  const padLength = (4 - (normalized.length % 4)) % 4
+  const binary = atob(normalized + "=".repeat(padLength))
   const len = binary.length
   const bytes = new Uint8Array(len)
   for (let i = 0; i < len; i++) {
