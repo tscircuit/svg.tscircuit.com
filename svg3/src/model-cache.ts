@@ -29,21 +29,30 @@ export function is3dRequest(request: Request): boolean {
 
 export async function isGlbRequest(request: Request): Promise<boolean> {
   const params = new URL(request.url).searchParams
-  let bodyFormat: unknown
+  const queryFormat =
+    params.get("format")?.trim() ||
+    params.get("output")?.trim() ||
+    params.get("response_format")?.trim()
+  if (queryFormat) {
+    return queryFormat.toLowerCase() === "glb"
+  }
   if (request.method === "POST") {
     try {
-      const body = (await request.clone().json()) as Record<string, unknown>
-      bodyFormat = body.output_format ?? body.format
+      const body: unknown = await request.clone().json()
+      if (!body || Array.isArray(body) || typeof body !== "object") {
+        return false
+      }
+      const record = body as Record<string, unknown>
+      const bodyFormat = record.output_format ?? record.format
+      return (
+        typeof bodyFormat === "string" &&
+        bodyFormat.trim().toLowerCase() === "glb"
+      )
     } catch {
       return false
     }
   }
-  const format =
-    params.get("format") ||
-    params.get("output") ||
-    params.get("response_format") ||
-    bodyFormat
-  return typeof format === "string" && format.toLowerCase() === "glb"
+  return false
 }
 
 export async function modelCacheKey(

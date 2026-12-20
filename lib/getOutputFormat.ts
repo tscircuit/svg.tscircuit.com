@@ -7,15 +7,11 @@ export function getOutputFormat(
   ctx: RequestContext,
 ): OutputFormat | null {
   const rawFormat =
-    url.searchParams.get("format") ||
-    url.searchParams.get("output") ||
-    url.searchParams.get("response_format") ||
-    ctx.outputFormat ||
+    url.searchParams.get("format")?.trim() ||
+    url.searchParams.get("output")?.trim() ||
+    url.searchParams.get("response_format")?.trim() ||
+    (typeof ctx.outputFormat === "string" ? ctx.outputFormat.trim() : "") ||
     "svg"
-
-  if (typeof rawFormat !== "string") {
-    return null
-  }
 
   const normalized = rawFormat.toLowerCase()
 

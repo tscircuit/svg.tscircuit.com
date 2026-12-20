@@ -14,7 +14,7 @@ export const getErrorSvg = (err: string) => {
     const chunks: string[] = []
     let currentChunk = ""
     msg.split(" ").forEach((word) => {
-      if ((currentChunk + word).length > 33) {
+      if (currentChunk.length > 0 && (currentChunk + word).length > 33) {
         chunks.push(currentChunk.trim())
         currentChunk = ""
       }

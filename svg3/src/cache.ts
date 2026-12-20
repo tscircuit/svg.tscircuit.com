@@ -37,9 +37,10 @@ export async function digest(bytes: BufferSource): Promise<string> {
 
 export function wantsRefresh(request: Request): boolean {
   return (
-    /(?:no-cache|max-age=0)/i.test(
+    /(?:^|[\s,])(?:no-cache(?=$|[\s,=])|max-age\s*=\s*0(?=$|[\s,]))/i.test(
       request.headers.get("Cache-Control") ?? "",
-    ) || /no-cache/i.test(request.headers.get("Pragma") ?? "")
+    ) ||
+    /(?:^|[\s,])no-cache(?=$|[\s,=])/i.test(request.headers.get("Pragma") ?? "")
   )
 }
 
@@ -81,6 +82,7 @@ export async function readImage(store: ImageStore, key: string) {
   if (
     !entry.value ||
     !entry.metadata ||
+    !Number.isFinite(entry.metadata.createdAt) ||
     Date.now() - entry.metadata.createdAt >= RETENTION_SECONDS * 1000
   ) {
     await entry.value?.cancel()
@@ -125,6 +127,7 @@ export function cachedResponse(
   }
   if (state.includes("STALE"))
     headers.set("Warning", '110 - "Response is stale"')
+  const normalizedStoredEtag = entry.metadata.etag.replace(/^W\//, "")
   const notModified =
     request.method !== "POST" &&
     request.headers
@@ -132,7 +135,7 @@ export function cachedResponse(
       ?.split(",")
       .some(
         (tag) =>
-          tag.trim().replace(/^W\//, "") === entry.metadata.etag ||
+          tag.trim().replace(/^W\//, "") === normalizedStoredEtag ||
           tag.trim() === "*",
       )
   if (request.method === "HEAD" || notModified) {
