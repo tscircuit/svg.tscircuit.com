@@ -59,6 +59,7 @@ const TEMPLATE_PREVIEWS = [
 test("renders the general-purpose Biscuit Board preview", async () => {
   const { serverUrl } = await getTestServer()
 
+  // The edge-mounted USB-C shell overhangs the PCB. Its pads stay on the board.
   const response = await fetch(
     `${serverUrl}?svg_type=pcb&code=${encodeURIComponent(
       getCompressedBase64SnippetString(`
@@ -72,6 +73,7 @@ export default () => (
       footprint="${USB_FOOTPRINT}"
       pcbX={10}
       pcbY={-23.75}
+      allowOffBoard
     />
     <resistor
       name="R1"
