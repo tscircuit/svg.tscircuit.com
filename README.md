@@ -28,6 +28,7 @@ This service converts TSCircuit code or pre-generated circuit JSON into various 
   - `pcb` - PCB layout view
   - `schematic` - Circuit schematic view
   - `system` - System block diagram (SVG or PNG)
+  - `datasheet` - One printed datasheet page (SVG or PNG)
   - `schsim` - Schematic simulation view with graph regions
   - `sim` - Simulation graph view
   - `assembly` - Assembly overlay view with components and labels
@@ -332,6 +333,32 @@ To page through sheets instead:
 - `schematic_sheet=2` renders only the second sheet.
 
 Selected sheets include `X-Schematic-Sheet` and `X-Schematic-Sheet-Count`; the manifest permits cross-origin requests for page navigation. Invalid selections return an uncached HTTP 400 response.
+
+### Datasheets
+
+Use `svg_type=datasheet` or `view=datasheet` with compressed `code`, a
+file map or Circuit JSON. TSX uses `import { datasheet as ds } from "tscircuit"`.
+A file map can include SVG artwork imported as text, for example
+`import logo from "./logo.svg" with { type: "text" }`.
+
+- `datasheet_page=2` selects the second printed page. Page numbers start at 1
+  and include pages created by content overflow. The first page is the default.
+- `datasheet_manifest=true` returns `{ pages: [{ name, datasheetDocumentId, pageNumber }] }`
+  after layout. An input without a datasheet returns an empty list.
+- When there are several documents, set `datasheet_document_id` to the selected
+  document's Circuit JSON ID.
+- `format=png` rasterizes the selected page. SVG is the default.
+
+Images expose `X-Datasheet-Page` and `X-Datasheet-Page-Count`. Invalid selections
+return HTTP 400. Cross-page links work in SVGs opened via GET. With POST,
+request another page by resending the same body with a new `datasheet_page`.
+
+```sh
+curl 'https://svg.tscircuit.com/?svg_type=datasheet' \
+  -H 'Content-Type: application/json' \
+  -d '{"fs_map":{"index.tsx":"import { datasheet as ds } from \"tscircuit\"; export default () => <ds.document part=\"GAIN2\" title=\"Amplifier\" revision=\"A\" date=\"2026-12-21\"><ds.p>Selectable gain</ds.p></ds.document>"}}' \
+  -o datasheet.svg
+```
 
 ### System block diagrams
 
