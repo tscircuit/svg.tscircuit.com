@@ -139,6 +139,18 @@ try {
   )
   assert(circuit.some((element) => element.type === "pcb_component"))
   console.log("PASS code evaluation and routing")
+  const datasheetCode = await readFile(
+    new URL("../tests/fixtures/datasheet.circuit.tsx", import.meta.url),
+    "utf8",
+  )
+  const datasheet = await request("/?svg_type=datasheet&datasheet_page=2", {
+    ...post,
+    body: JSON.stringify({ fs_map: { "index.tsx": datasheetCode } }),
+  })
+  assert.match(datasheet.body.toString(), /Output doubles/)
+  assert.equal(datasheet.response.headers.get("X-Datasheet-Page-Count"), "2")
+  console.log("PASS datasheet TSX and page selection")
+
   const systemCode = await readFile(
     new URL("../tests/fixtures/system-blocks.circuit.tsx", import.meta.url),
     "utf8",

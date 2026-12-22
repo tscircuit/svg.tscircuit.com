@@ -17,6 +17,16 @@ const createPlatformConfig = (): PlatformConfig => {
 
   return withBuiltInEvalModuleResolver({
     ...basePlatformConfig,
+    staticFileLoaderMap: {
+      ...basePlatformConfig.staticFileLoaderMap,
+      svg: async (content) => ({
+        __esModule: true,
+        default:
+          typeof content === "string"
+            ? content
+            : new TextDecoder().decode(content),
+      }),
+    },
     spiceEngineMap: {
       ...basePlatformConfig.spiceEngineMap,
       ...getNgspiceSpiceEngineMap(),
