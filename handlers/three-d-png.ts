@@ -19,9 +19,22 @@ export const threeDPngHandler = async (
       ctx.url.searchParams.get("png_height") ?? ctx.pngHeight,
     )
 
+    const rawZoom = ctx.url.searchParams.get("zoom_multiplier")
+    const parsedZoom =
+      rawZoom != null
+        ? Number(rawZoom)
+        : typeof ctx.zoomMultiplier === "number"
+          ? ctx.zoomMultiplier
+          : undefined
+    const zoomMultiplier =
+      parsedZoom !== undefined && Number.isFinite(parsedZoom) && parsedZoom > 0
+        ? parsedZoom
+        : undefined
+
     const pngBuffer = await render3dPng(circuitJson, {
       width: pngWidth,
       height: pngHeight,
+      zoomMultiplier,
       showInfiniteGrid: ctx.showInfiniteGrid,
       backgroundColor: ctx.backgroundColor,
       realistic: ctx.realistic,
