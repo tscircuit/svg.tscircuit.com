@@ -81,6 +81,7 @@ export const datasheetImageHandler = async (
     const body =
       format === "png"
         ? await svgToPng(svg, {
+            outlineEmbeddedText: true,
             width: parsePositiveInt(params.get("png_width") ?? ctx.pngWidth),
             height: parsePositiveInt(params.get("png_height") ?? ctx.pngHeight),
             density: parsePositiveInt(

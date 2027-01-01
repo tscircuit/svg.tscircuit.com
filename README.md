@@ -340,6 +340,8 @@ Use `svg_type=datasheet` or `view=datasheet` with compressed `code`, a
 file map or Circuit JSON. TSX uses `import { datasheet as ds } from "tscircuit"`.
 A file map can include SVG artwork imported as text, for example
 `import logo from "./logo.svg" with { type: "text" }`.
+For a default export in a named file, pass `"main_component_path": "gain.circuit.tsx"`
+alongside `fs_map`. Use `entrypoint` for scripts that call `circuit.add(...)`.
 
 - `datasheet_page=2` selects the second printed page. Page numbers start at 1
   and include pages created by content overflow. The first page is the default.

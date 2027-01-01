@@ -49,7 +49,7 @@ test("file maps can embed local SVG artwork from a text import", async () => {
           />
         )`,
       "logo.svg":
-        '<svg xmlns="http://www.w3.org/2000/svg"><title>Gain logo</title></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 20"><text y="15" font-family="sans-serif">GAIN</text></svg>',
     },
   }
   const urls = createGeneratedSvgUrls(input, serverUrl)
@@ -58,6 +58,18 @@ test("file maps can embed local SVG artwork from a text import", async () => {
   expect(await response.text()).toContain(
     encodeURIComponent(input.fsMap["logo.svg"]),
   )
+
+  // Changing only the figure's text must change the rendered pixels.
+  const renderPng = async (url: string) => {
+    const image = await fetch(url)
+    expect(image.status).toBe(200)
+    expect(image.headers.get("Content-Type")).toBe("image/png")
+    return Buffer.from(await image.arrayBuffer())
+  }
+  const labeled = await renderPng(urls.datasheetPngUrl)
+  input.fsMap["logo.svg"] = input.fsMap["logo.svg"].replace("GAIN", "")
+  const blank = createGeneratedSvgUrls(input, serverUrl)
+  expect(labeled.equals(await renderPng(blank.datasheetPngUrl))).toBe(false)
 }, 30_000)
 
 test("file maps and Circuit JSON use physical pages, including overflow", async () => {
