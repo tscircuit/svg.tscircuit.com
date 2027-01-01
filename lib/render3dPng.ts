@@ -4,6 +4,7 @@ import { getAssemblyCamera } from "./getAssemblyCamera"
 import { getDefaultCameraForCircuitJson } from "circuit-json-to-3d-png"
 import { renderGLTFToPNGFromGLB } from "poppygl"
 import { presetCamera } from "./cameraPreset"
+import { applyZoomMultiplier } from "./applyZoomMultiplier"
 
 export interface Render3dPngOptions {
   explosion?: AssemblyExplosionOptions
@@ -44,11 +45,16 @@ export async function render3dPng(
       : getDefaultCameraForCircuitJson(circuitJson),
   ])
 
+  const resolvedCamera = applyZoomMultiplier(
+    hasAssembly
+      ? getAssemblyCamera(glb, pngWidth / pngHeight, options.cameraPreset)
+      : presetCamera(options.cameraPreset, camera),
+    options.zoomMultiplier,
+  )
+
   options.onGlb?.(glb)
   return renderGLTFToPNGFromGLB(glb, {
-    ...(hasAssembly
-      ? getAssemblyCamera(glb, pngWidth / pngHeight, options.cameraPreset)
-      : presetCamera(options.cameraPreset, camera)),
+    ...resolvedCamera,
     width: pngWidth,
     height: pngHeight,
     backgroundColor: options.backgroundColor ?? null,

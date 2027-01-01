@@ -24,10 +24,11 @@ export async function renderCircuitToSvg(
   const {
     backgroundColor = "#fff",
     backgroundOpacity = 0,
-    zoomMultiplier = 1.2,
+    zoomMultiplier = 1,
   } = options
   const bgOpacity = Number.isFinite(backgroundOpacity) ? backgroundOpacity : 0
-  const zoom = Number.isFinite(zoomMultiplier) ? zoomMultiplier : 1.2
+  const zoom =
+    Number.isFinite(zoomMultiplier) && zoomMultiplier > 0 ? zoomMultiplier : 1
 
   if (svgType === "3d") {
     const pngBinary = await render3dPng(circuitJson, {

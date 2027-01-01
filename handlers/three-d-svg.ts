@@ -33,8 +33,9 @@ export const threeDSvgHandler = async (
         ? Number(rawZoom)
         : typeof ctx.zoomMultiplier === "number"
           ? ctx.zoomMultiplier
-          : 1.2
-    if (!Number.isFinite(zoomMultiplier)) zoomMultiplier = 1.2
+          : 1
+    if (!Number.isFinite(zoomMultiplier) || zoomMultiplier <= 0)
+      zoomMultiplier = 1
 
     const svgContent = await renderCircuitToSvg(circuitJson, "3d", {
       backgroundColor,
