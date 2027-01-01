@@ -106,6 +106,26 @@ test("system page headers survive cache misses and hits without mixing pages", a
   }
 })
 
+test("cached datasheet images expose the selected page and total", async () => {
+  const h = harness()
+  const request = new Request(
+    "https://svg3.tscircuit.com/?svg_type=datasheet&code=abc&datasheet_page=2",
+  )
+  await h.run(request, async (req) => {
+    const response = image()
+    response.headers.set("X-Datasheet-Page", "2")
+    response.headers.set("X-Datasheet-Page-Count", "3")
+    return storeImage(h.store, (await cacheKey(req, "v1"))!, response)
+  })
+  const cached = await h.run(request)
+  expect(cached.headers.get("X-Svg-Cache")).toBe("HIT")
+  expect(cached.headers.get("X-Datasheet-Page")).toBe("2")
+  expect(cached.headers.get("X-Datasheet-Page-Count")).toBe("3")
+  expect(cached.headers.get("Access-Control-Expose-Headers")).toContain(
+    "X-Datasheet-Page-Count",
+  )
+})
+
 describe("KV render keys", () => {
   test("normalizes query order, host, API alias, and HEAD", async () => {
     const key = await cacheKey(new Request(url), "v1")

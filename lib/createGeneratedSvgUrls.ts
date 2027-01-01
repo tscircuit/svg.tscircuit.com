@@ -21,6 +21,9 @@ export type GeneratedSvgUrls = {
   simSvgUrl: string
   drawingSvgUrl: string
   drawingManifestUrl: string
+  datasheetSvgUrl: string
+  datasheetPngUrl: string
+  datasheetManifestUrl: string
   systemSvgUrl: string
   systemPngUrl: string
   systemManifestUrl: string
@@ -93,6 +96,12 @@ export const createGeneratedSvgUrls = (
   drawingUrl.searchParams.set("svg_type", "drawing")
   const drawingManifest = new URL(drawingUrl)
   drawingManifest.searchParams.set("drawing_manifest", "true")
+  const datasheetUrl = new URL(assemblyUrl())
+  datasheetUrl.searchParams.set("svg_type", "datasheet")
+  const datasheetPng = new URL(datasheetUrl)
+  datasheetPng.searchParams.set("format", "png")
+  const datasheetManifest = new URL(datasheetUrl)
+  datasheetManifest.searchParams.set("datasheet_manifest", "true")
   const systemUrl = new URL(assemblyUrl())
   systemUrl.searchParams.set("svg_type", "system")
   const systemPng = new URL(systemUrl)
@@ -104,6 +113,9 @@ export const createGeneratedSvgUrls = (
     packageUrl,
     drawingSvgUrl: drawingUrl.toString(),
     drawingManifestUrl: drawingManifest.toString(),
+    datasheetSvgUrl: datasheetUrl.toString(),
+    datasheetPngUrl: datasheetPng.toString(),
+    datasheetManifestUrl: datasheetManifest.toString(),
     systemSvgUrl: systemUrl.toString(),
     systemPngUrl: systemPng.toString(),
     systemManifestUrl: systemManifest.toString(),

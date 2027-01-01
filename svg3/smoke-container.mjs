@@ -34,6 +34,21 @@ for (const [view, format] of [
   else assert.match(new TextDecoder().decode(bytes), /<svg/)
   console.log(`${view}/${format}: ${bytes.length} bytes`)
 }
+const datasheet = readFileSync(
+  new URL("../tests/fixtures/datasheet.circuit.tsx", import.meta.url),
+  "utf8",
+)
+const page = await fetch(`${base}/?svg_type=datasheet&datasheet_page=2`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ fs_map: { "index.tsx": datasheet } }),
+})
+assert.equal(page.status, 200)
+assert.equal(page.headers.get("X-Datasheet-Page"), "2")
+assert.equal(page.headers.get("X-Datasheet-Page-Count"), "2")
+assert.match(await page.text(), /Output doubles/)
+console.log("Rendered the second datasheet page from TSX")
+
 const generated = await fetch(`${base}/generate_url?code=test`, {
   headers: { "X-Svg-Origin": "https://svg3.tscircuit.com" },
 })

@@ -9,6 +9,8 @@ export interface Metadata {
   renderer?: string
   contentType: string
   etag: string
+  datasheetPage?: string
+  datasheetPageCount?: string
   systemPage?: string
   systemPageCount?: string
 }
@@ -111,6 +113,14 @@ export function cachedResponse(
   })
   if (entry.metadata.renderer)
     headers.set("X-Svg-Renderer", entry.metadata.renderer)
+  if (entry.metadata.datasheetPage && entry.metadata.datasheetPageCount) {
+    headers.set("X-Datasheet-Page", entry.metadata.datasheetPage)
+    headers.set("X-Datasheet-Page-Count", entry.metadata.datasheetPageCount)
+    headers.set(
+      "Access-Control-Expose-Headers",
+      "X-Datasheet-Page, X-Datasheet-Page-Count",
+    )
+  }
   if (entry.metadata.systemPage && entry.metadata.systemPageCount) {
     headers.set("X-System-Page", entry.metadata.systemPage)
     headers.set("X-System-Page-Count", entry.metadata.systemPageCount)
@@ -212,6 +222,9 @@ export async function storeImage(
     contentType,
     renderer: response.headers.get("X-Svg-Renderer") ?? undefined,
     etag: `"${await digest(bytes)}"`,
+    datasheetPage: response.headers.get("X-Datasheet-Page") ?? undefined,
+    datasheetPageCount:
+      response.headers.get("X-Datasheet-Page-Count") ?? undefined,
     systemPage: response.headers.get("X-System-Page") ?? undefined,
     systemPageCount: response.headers.get("X-System-Page-Count") ?? undefined,
   }

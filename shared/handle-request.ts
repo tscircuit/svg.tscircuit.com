@@ -10,6 +10,7 @@ import { schematicSimulationSvgHandler } from "../handlers/schematic-simulation-
 import { simulationGraphSvgHandler } from "../handlers/simulation-graph-svg"
 import { pcbSvgHandler } from "../handlers/pcb-svg"
 import { pcbPngHandler } from "../handlers/pcb-png"
+import { datasheetImageHandler } from "../handlers/datasheet-image"
 import { drawingSvgHandler } from "../handlers/drawing-svg"
 import { systemImageHandler } from "../handlers/system-image"
 import { assemblySvgHandler } from "../handlers/assembly-svg"
@@ -166,6 +167,7 @@ export const handleRequestWithOptions = async (
       "schematic",
       "assembly",
       "drawing",
+      "datasheet",
       "system",
       "3d",
       "pinout",
@@ -188,6 +190,12 @@ export const handleRequestWithOptions = async (
       { status: 400 },
     )
   }
+
+  if (
+    svgType === "datasheet" &&
+    (outputFormat === "svg" || outputFormat === "png")
+  )
+    return datasheetImageHandler(req, ctx)
 
   if (svgType === "drawing" && outputFormat === "svg")
     return drawingSvgHandler(req, ctx)
