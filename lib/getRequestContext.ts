@@ -214,7 +214,9 @@ export async function getRequestContext(
       ctx.mainComponentPath = body.main_component_path
     }
 
-    ctx.backgroundColor = body.background_color
+    if (body.background_color !== undefined) {
+      ctx.backgroundColor = body.background_color
+    }
     ctx.backgroundOpacity = body.background_opacity
     ctx.zoomMultiplier = body.zoom_multiplier
     ctx.pngWidth = body.png_width
